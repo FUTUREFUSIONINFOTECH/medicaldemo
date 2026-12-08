@@ -28,19 +28,10 @@ export function MobileFrame({ children, appLabel }: MobileFrameProps) {
         </div>
 
         {/* Phone Outer Chassis */}
-       <div
-  className="relative z-10
-  w-[340px]
-  max-w-[90vw]
-  h-[820px]
-  max-h-[calc(100vh-110px)]
-  min-h-[600px]
-  rounded-[44px]
-  bg-[#14171D]
-  p-[9px]
-  shadow-[0_28px_70px_-18px_rgba(15,23,42,0.42),0_0_0_1px_rgba(255,255,255,0.12)_inset]"
-  aria-label={`${appLabel} mobile application frame`}
->
+        <div
+          className="relative z-10 w-[386px] max-w-[94vw] h-[760px] max-h-[calc(100vh-148px)] min-h-[600px] rounded-[50px] bg-[#14171D] p-[11px] shadow-[0_28px_70px_-18px_rgba(15,23,42,0.42),0_0_0_1px_rgba(255,255,255,0.12)_inset]"
+          aria-label={`${appLabel} mobile application frame`}
+        >
           {/* Inner metallic rim */}
           <div className="relative w-full h-full rounded-[40px] bg-white overflow-hidden flex flex-col ring-1 ring-black/15 select-text">
             {/* iOS / Android Status Bar */}

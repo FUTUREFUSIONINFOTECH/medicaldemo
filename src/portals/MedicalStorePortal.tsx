@@ -17,6 +17,7 @@ import {
   UserCheck,
   PackagePlus,
   Receipt,
+  Eye,
 } from 'lucide-react';
 import { formatINR, usePlatform } from '../context/PlatformContext';
 import {
@@ -31,6 +32,7 @@ import { InvoiceModal } from '../components/InvoiceModal';
 import { PortalAuthScreen } from '../components/PortalAuthScreen';
 import { AddMedicineModal } from '../components/AddMedicineModal';
 import { CounterSalePOS } from '../components/CounterSalePOS';
+import { PrescriptionPreviewModal } from '../components/PrescriptionPreviewModal';
 
 type StoreTab = 'dashboard' | 'billing' | 'orders' | 'inventory' | 'purchase' | 'payments' | 'staff';
 
@@ -78,9 +80,10 @@ export function MedicalStorePortal({ isMobile }: MedicalStorePortalProps) {
   const [payingPO, setPayingPO] = useState<DistributorPurchaseOrder | null>(null);
   const [podChannelMap, setPodChannelMap] = useState<Record<string, PodChannel>>({});
 
-  // Invoices
+  // Invoices & Rx preview
   const [invoiceCO, setInvoiceCO] = useState<CustomerOrder | null>(null);
   const [invoicePO, setInvoicePO] = useState<DistributorPurchaseOrder | null>(null);
+  const [previewRxOrder, setPreviewRxOrder] = useState<CustomerOrder | null>(null);
 
   // Create New PO drawer/modal
   const [creatingPO, setCreatingPO] = useState(false);
@@ -491,13 +494,33 @@ export function MedicalStorePortal({ isMobile }: MedicalStorePortalProps) {
                     </div>
 
                     {/* Prescription Verification Block */}
-                    {ord.rxRequired && (
-                      <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
-                        <div>
-                          <p className="font-medium text-slate-900">
-                            Rx Attachment: <span className="font-mono">{ord.rxFileName}</span>
-                          </p>
-                          <StatusText label={ord.rxStatus} compact />
+                    {(ord.rxRequired || ord.rxFileName || ord.rxFileUrl) && (
+                      <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-2.5 text-xs">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          {ord.rxFileUrl?.startsWith('data:image/') && (
+                            <img
+                              src={ord.rxFileUrl}
+                              alt={ord.rxFileName || 'Prescription'}
+                              onClick={() => setPreviewRxOrder(ord)}
+                              className="w-11 h-11 rounded object-cover border border-slate-300 bg-white shrink-0 cursor-pointer"
+                            />
+                          )}
+                          <div className="min-w-0">
+                            <p className="font-medium text-slate-900 truncate">
+                              Rx Attachment: <span className="font-mono">{ord.rxFileName}</span>
+                            </p>
+                            <div className="flex items-center gap-2.5 mt-0.5">
+                              <StatusText label={ord.rxStatus} compact />
+                              <button
+                                type="button"
+                                onClick={() => setPreviewRxOrder(ord)}
+                                className="inline-flex items-center gap-1 text-[11px] font-medium text-brand hover:underline cursor-pointer"
+                              >
+                                <Eye className="w-3.5 h-3.5" />
+                                View Rx Image
+                              </button>
+                            </div>
+                          </div>
                         </div>
                         {ord.rxStatus === 'Pending Review' && (
                           <div className="flex items-center gap-1.5">
@@ -1348,6 +1371,15 @@ export function MedicalStorePortal({ isMobile }: MedicalStorePortalProps) {
       {addingMedicine && (
         <AddMedicineModal sourceRole="store" onClose={() => setAddingMedicine(false)} />
       )}
+
+      <PrescriptionPreviewModal
+        fileName={previewRxOrder?.rxFileName}
+        fileUrl={previewRxOrder?.rxFileUrl}
+        orderId={previewRxOrder?.id}
+        customerName={previewRxOrder?.customerName}
+        rxStatus={previewRxOrder?.rxStatus}
+        onClose={() => setPreviewRxOrder(null)}
+      />
     </div>
   );
 }

@@ -266,6 +266,7 @@ export interface CustomerOrder {
   totalAmount: number;
   rxRequired: boolean;
   rxFileName?: string;
+  rxFileUrl?: string;
   rxStatus: PrescriptionStatus;
   rxNote?: string;
   orderStatus: CustomerOrderStatus;

@@ -224,6 +224,7 @@ interface PlatformContextValue {
     channel?: OnlineChannel;
     paymentSucceeded?: boolean;
     rxFileName?: string;
+    rxFileUrl?: string;
     couponApplied?: boolean;
   }) => CustomerOrder | null;
   createCounterSaleBill: (params: {
@@ -1233,12 +1234,14 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
       channel,
       paymentSucceeded = true,
       rxFileName,
+      rxFileUrl,
       couponApplied = false,
     }: {
       paymentMethod: CustomerPaymentMethod;
       channel?: OnlineChannel;
       paymentSucceeded?: boolean;
       rxFileName?: string;
+      rxFileUrl?: string;
       couponApplied?: boolean;
     }): CustomerOrder | null => {
       if (cart.length === 0) return null;
@@ -1312,7 +1315,8 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
         totalAmount,
         rxRequired,
         rxFileName: rxRequired ? rxFileName || 'Uploaded_Prescription.jpg' : rxFileName,
-        rxStatus: rxRequired ? 'Pending Review' : 'Not Required',
+        rxFileUrl: rxFileUrl || undefined,
+        rxStatus: rxRequired || rxFileName ? 'Pending Review' : 'Not Required',
         orderStatus: 'Pending Verification',
         paymentMethod,
         paymentChannel: paymentMethod === 'ONLINE' ? channel || 'UPI' : 'Cash',

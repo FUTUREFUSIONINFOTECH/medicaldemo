@@ -18,6 +18,7 @@ import {
   CreditCard,
   Banknote,
   LogOut,
+  Eye,
 } from 'lucide-react';
 import { formatINR, usePlatform } from '../context/PlatformContext';
 import { ASSETS } from '../data/seedData';
@@ -26,6 +27,7 @@ import { StatusText } from '../components/StatusText';
 import { PaymentGatewayModal } from '../components/PaymentGatewayModal';
 import { InvoiceModal } from '../components/InvoiceModal';
 import { PortalAuthScreen } from '../components/PortalAuthScreen';
+import { PrescriptionPreviewModal } from '../components/PrescriptionPreviewModal';
 
 type CustomerTab = 'home' | 'categories' | 'cart' | 'orders' | 'account';
 
@@ -70,12 +72,37 @@ export function CustomerPortal({ isMobile }: CustomerPortalProps) {
   const [activeCategory, setActiveCategory] = useState<string>('All');
   const [selectedMed, setSelectedMed] = useState<Medicine | null>(null);
   const [rxFileName, setRxFileName] = useState<string>('');
+  const [rxFileUrl, setRxFileUrl] = useState<string>('');
+  const [previewRx, setPreviewRx] = useState<{
+    fileName?: string;
+    fileUrl?: string;
+    orderId?: string;
+    rxStatus?: string;
+  } | null>(null);
   const [paymentMethod, setPaymentMethod] = useState<'ONLINE' | 'COD'>('ONLINE');
   const [couponCode, setCouponCode] = useState('');
   const [couponApplied, setCouponApplied] = useState(false);
   const [gatewayOpen, setGatewayOpen] = useState(false);
   const [invoiceOrder, setInvoiceOrder] = useState<CustomerOrder | null>(null);
   const [showNotifs, setShowNotifs] = useState(false);
+
+  const handleRxFileSelect = (file: File | undefined, redirectToCart = false) => {
+    if (!file) return;
+    setRxFileName(file.name);
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        setRxFileUrl(reader.result);
+      }
+    };
+    reader.readAsDataURL(file);
+    if (redirectToCart) {
+      pushToast(`Prescription "${file.name}" attached for checkout.`);
+      setTab('cart');
+    } else {
+      pushToast(`Prescription "${file.name}" uploaded.`);
+    }
+  };
 
   // OTP Login Demo state in Account tab
   const [otpPhone, setOtpPhone] = useState(activeCustomer?.phone || '+91 98401 44210');
@@ -166,9 +193,11 @@ export function CustomerPortal({ isMobile }: CustomerPortalProps) {
       placeCustomerOrder({
         paymentMethod: 'COD',
         rxFileName: rxFileName || undefined,
+        rxFileUrl: rxFileUrl || undefined,
         couponApplied,
       });
       setRxFileName('');
+      setRxFileUrl('');
       setCouponApplied(false);
       setTab('orders');
     }
@@ -472,10 +501,8 @@ export function CustomerPortal({ isMobile }: CustomerPortalProps) {
                         accept="image/*,.pdf"
                         className="hidden"
                         onChange={(e) => {
-                          const file = e.target.files?.[0];
-                          setRxFileName(file ? file.name : 'Sample_Doctor_Rx.pdf');
-                          pushToast(`Prescription "${file?.name || 'Sample_Doctor_Rx.pdf'}" attached for checkout.`);
-                          setTab('cart');
+                          handleRxFileSelect(e.target.files?.[0], true);
+                          e.target.value = '';
                         }}
                       />
                     </label>
@@ -715,17 +742,39 @@ export function CustomerPortal({ isMobile }: CustomerPortalProps) {
                       {rxFileName && (
                         <button
                           type="button"
-                          onClick={() => setRxFileName('')}
-                          className="text-[11px] text-red-600 hover:underline"
+                          onClick={() => {
+                            setRxFileName('');
+                            setRxFileUrl('');
+                          }}
+                          className="text-[11px] text-red-600 hover:underline cursor-pointer"
                         >
                           Remove
                         </button>
                       )}
                     </div>
                     {rxFileName ? (
-                      <div className="flex items-center gap-2 text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2">
-                        <Check className="w-4 h-4 shrink-0" />
-                        <span className="truncate font-mono">{rxFileName}</span>
+                      <div className="flex items-center justify-between gap-2.5 text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg p-2.5">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          {rxFileUrl.startsWith('data:image/') ? (
+                            <img
+                              src={rxFileUrl}
+                              alt={rxFileName}
+                              onClick={() => setPreviewRx({ fileName: rxFileName, fileUrl: rxFileUrl })}
+                              className="w-11 h-11 rounded object-cover border border-emerald-300 bg-white shrink-0 cursor-pointer"
+                            />
+                          ) : (
+                            <Check className="w-4 h-4 shrink-0" />
+                          )}
+                          <span className="truncate font-mono">{rxFileName}</span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setPreviewRx({ fileName: rxFileName, fileUrl: rxFileUrl })}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-white border border-emerald-300 text-emerald-800 text-[11px] font-medium hover:bg-emerald-100 shrink-0 cursor-pointer"
+                        >
+                          <Eye className="w-3.5 h-3.5" />
+                          View
+                        </button>
                       </div>
                     ) : (
                       <div className="flex flex-wrap items-center gap-2">
@@ -737,15 +786,18 @@ export function CustomerPortal({ isMobile }: CustomerPortalProps) {
                             accept="image/*,.pdf"
                             className="hidden"
                             onChange={(e) => {
-                              const f = e.target.files?.[0];
-                              if (f) setRxFileName(f.name);
+                              handleRxFileSelect(e.target.files?.[0], false);
+                              e.target.value = '';
                             }}
                           />
                         </label>
                         <button
                           type="button"
-                          onClick={() => setRxFileName('Dr_Ramesh_Clinic_Rx.pdf')}
-                          className="px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-medium text-slate-700"
+                          onClick={() => {
+                            setRxFileName('Dr_Ramesh_Clinic_Rx.pdf');
+                            setRxFileUrl('');
+                          }}
+                          className="px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-medium text-slate-700 cursor-pointer"
                         >
                           Attach Sample Rx
                         </button>
@@ -907,12 +959,47 @@ export function CustomerPortal({ isMobile }: CustomerPortalProps) {
                       ))}
                     </div>
 
-                    {ord.rxRequired && (
+                    {(ord.rxRequired || ord.rxFileName || ord.rxFileUrl) && (
                       <div className="flex flex-wrap items-center justify-between gap-2 text-xs pt-2 border-t border-slate-100">
-                        <span className="text-slate-600">
-                          Prescription: <span className="font-mono text-slate-800">{ord.rxFileName}</span>
-                        </span>
-                        <StatusText label={ord.rxStatus} compact />
+                        <div className="flex items-center gap-2 min-w-0">
+                          {ord.rxFileUrl?.startsWith('data:image/') && (
+                            <img
+                              src={ord.rxFileUrl}
+                              alt={ord.rxFileName || 'Prescription'}
+                              onClick={() =>
+                                setPreviewRx({
+                                  fileName: ord.rxFileName,
+                                  fileUrl: ord.rxFileUrl,
+                                  orderId: ord.id,
+                                  rxStatus: ord.rxStatus,
+                                })
+                              }
+                              className="w-9 h-9 rounded object-cover border border-slate-200 shrink-0 cursor-pointer"
+                            />
+                          )}
+                          <span className="text-slate-600 truncate">
+                            Prescription:{' '}
+                            <span className="font-mono text-slate-800">{ord.rxFileName}</span>
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-2.5 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setPreviewRx({
+                                fileName: ord.rxFileName,
+                                fileUrl: ord.rxFileUrl,
+                                orderId: ord.id,
+                                rxStatus: ord.rxStatus,
+                              })
+                            }
+                            className="inline-flex items-center gap-1 text-[11px] font-medium text-brand hover:underline cursor-pointer"
+                          >
+                            <Eye className="w-3.5 h-3.5" />
+                            View Rx
+                          </button>
+                          <StatusText label={ord.rxStatus} compact />
+                        </div>
                       </div>
                     )}
 
@@ -989,61 +1076,53 @@ export function CustomerPortal({ isMobile }: CustomerPortalProps) {
                 </div>
               </div>
 
-          
-<div className="pt-3 border-t border-slate-100 space-y-2 min-w-0 w-full">
-  <p className="text-xs font-semibold text-slate-900">
-    Mobile OTP Verification
-  </p>
-
-  <div className="flex items-center gap-2 w-full min-w-0">
-    <input
-      type="tel"
-      value={otpPhone}
-      onChange={(e) => {
-        setOtpPhone(e.target.value);
-        setOtpVerified(false);
-      }}
-      className="flex-1 min-w-0 w-0 h-9 px-3 text-xs font-mono border border-slate-200 rounded-lg box-border"
-    />
-
-    <button
-      type="button"
-      onClick={() => {
-        setOtpSent(true);
-        pushToast('Demo OTP sent: 482910', 'info');
-      }}
-      className="shrink-0 px-3 h-9 rounded-lg bg-brand text-white text-xs font-medium whitespace-nowrap"
-    >
-      Send OTP
-    </button>
-  </div>
-
-  {otpSent && !otpVerified && (
-    <div className="flex items-center gap-2 w-full min-w-0">
-      <input
-        type="text"
-        value={otpInput}
-        onChange={(e) => setOtpInput(e.target.value)}
-        placeholder="Enter OTP (482910)"
-        className="flex-1 min-w-0 w-0 h-9 px-3 text-xs font-mono border border-slate-200 rounded-lg box-border"
-      />
-
-      <button
-        type="button"
-        onClick={() => {
-          setOtpVerified(true);
-          setOtpSent(false);
-          setOtpInput('');
-          pushToast('Mobile number verified via OTP.');
-        }}
-        className="shrink-0 px-3 h-9 rounded-lg border border-brand text-brand text-xs font-medium whitespace-nowrap"
-      >
-        Verify
-      </button>
-    </div>
-  )}
-</div>
-
+              <div className="pt-3 border-t border-slate-100 space-y-2">
+                <p className="text-xs font-semibold text-slate-900">Mobile OTP Verification</p>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={otpPhone}
+                    onChange={(e) => {
+                      setOtpPhone(e.target.value);
+                      setOtpVerified(false);
+                    }}
+                    className="flex-1 h-9 px-3 text-xs font-mono border border-slate-200 rounded-lg"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOtpSent(true);
+                      pushToast('Demo OTP sent: 482910', 'info');
+                    }}
+                    className="px-3 h-9 rounded-lg bg-brand text-white text-xs font-medium whitespace-nowrap"
+                  >
+                    Send OTP
+                  </button>
+                </div>
+                {otpSent && !otpVerified && (
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={otpInput}
+                      onChange={(e) => setOtpInput(e.target.value)}
+                      placeholder="Enter OTP (482910)"
+                      className="flex-1 h-9 px-3 text-xs font-mono border border-slate-200 rounded-lg"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setOtpVerified(true);
+                        setOtpSent(false);
+                        setOtpInput('');
+                        pushToast('Mobile number verified via OTP.');
+                      }}
+                      className="px-3 h-9 rounded-lg border border-brand text-brand text-xs font-medium"
+                    >
+                      Verify
+                    </button>
+                  </div>
+                )}
+              </div>
 
               {/* Saved Favourites */}
               <div className="pt-3 border-t border-slate-100 space-y-2">
@@ -1295,10 +1374,12 @@ export function CustomerPortal({ isMobile }: CustomerPortalProps) {
             channel,
             paymentSucceeded: succeeded,
             rxFileName: rxFileName || undefined,
+            rxFileUrl: rxFileUrl || undefined,
             couponApplied,
           });
           if (succeeded) {
             setRxFileName('');
+            setRxFileUrl('');
             setCouponApplied(false);
             setTab('orders');
           }
@@ -1306,6 +1387,15 @@ export function CustomerPortal({ isMobile }: CustomerPortalProps) {
       />
 
       <InvoiceModal customerOrder={invoiceOrder} onClose={() => setInvoiceOrder(null)} />
+
+      <PrescriptionPreviewModal
+        fileName={previewRx?.fileName}
+        fileUrl={previewRx?.fileUrl}
+        orderId={previewRx?.orderId}
+        customerName={activeCustomer.name}
+        rxStatus={previewRx?.rxStatus}
+        onClose={() => setPreviewRx(null)}
+      />
     </div>
   );
 }
