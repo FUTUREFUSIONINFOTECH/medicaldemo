@@ -1,0 +1,8 @@
+{
+  "name": "MedBridge Pharmacy",
+  "description": "Multi-store pharmacy ordering, batch inventory, medicine distribution, and dual-flow payment management platform demo.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
