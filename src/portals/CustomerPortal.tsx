@@ -989,53 +989,61 @@ export function CustomerPortal({ isMobile }: CustomerPortalProps) {
                 </div>
               </div>
 
-              <div className="pt-3 border-t border-slate-100 space-y-2">
-                <p className="text-xs font-semibold text-slate-900">Mobile OTP Verification</p>
-                <div className="flex gap-2">
-                  <input
-                    type="text"
-                    value={otpPhone}
-                    onChange={(e) => {
-                      setOtpPhone(e.target.value);
-                      setOtpVerified(false);
-                    }}
-                    className="flex-1 h-9 px-3 text-xs font-mono border border-slate-200 rounded-lg"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setOtpSent(true);
-                      pushToast('Demo OTP sent: 482910', 'info');
-                    }}
-                    className="px-3 h-9 rounded-lg bg-brand text-white text-xs font-medium whitespace-nowrap"
-                  >
-                    Send OTP
-                  </button>
-                </div>
-                {otpSent && !otpVerified && (
-                  <div className="flex gap-2">
-                    <input
-                      type="text"
-                      value={otpInput}
-                      onChange={(e) => setOtpInput(e.target.value)}
-                      placeholder="Enter OTP (482910)"
-                      className="flex-1 h-9 px-3 text-xs font-mono border border-slate-200 rounded-lg"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setOtpVerified(true);
-                        setOtpSent(false);
-                        setOtpInput('');
-                        pushToast('Mobile number verified via OTP.');
-                      }}
-                      className="px-3 h-9 rounded-lg border border-brand text-brand text-xs font-medium"
-                    >
-                      Verify
-                    </button>
-                  </div>
-                )}
-              </div>
+          
+<div className="pt-3 border-t border-slate-100 space-y-2 min-w-0 w-full">
+  <p className="text-xs font-semibold text-slate-900">
+    Mobile OTP Verification
+  </p>
+
+  <div className="flex items-center gap-2 w-full min-w-0">
+    <input
+      type="tel"
+      value={otpPhone}
+      onChange={(e) => {
+        setOtpPhone(e.target.value);
+        setOtpVerified(false);
+      }}
+      className="flex-1 min-w-0 w-0 h-9 px-3 text-xs font-mono border border-slate-200 rounded-lg box-border"
+    />
+
+    <button
+      type="button"
+      onClick={() => {
+        setOtpSent(true);
+        pushToast('Demo OTP sent: 482910', 'info');
+      }}
+      className="shrink-0 px-3 h-9 rounded-lg bg-brand text-white text-xs font-medium whitespace-nowrap"
+    >
+      Send OTP
+    </button>
+  </div>
+
+  {otpSent && !otpVerified && (
+    <div className="flex items-center gap-2 w-full min-w-0">
+      <input
+        type="text"
+        value={otpInput}
+        onChange={(e) => setOtpInput(e.target.value)}
+        placeholder="Enter OTP (482910)"
+        className="flex-1 min-w-0 w-0 h-9 px-3 text-xs font-mono border border-slate-200 rounded-lg box-border"
+      />
+
+      <button
+        type="button"
+        onClick={() => {
+          setOtpVerified(true);
+          setOtpSent(false);
+          setOtpInput('');
+          pushToast('Mobile number verified via OTP.');
+        }}
+        className="shrink-0 px-3 h-9 rounded-lg border border-brand text-brand text-xs font-medium whitespace-nowrap"
+      >
+        Verify
+      </button>
+    </div>
+  )}
+</div>
+
 
               {/* Saved Favourites */}
               <div className="pt-3 border-t border-slate-100 space-y-2">
